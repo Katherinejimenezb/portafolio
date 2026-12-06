@@ -1,0 +1,193 @@
+<!DOCTYPE HTML>
+<!--
+	Massively by HTML5 UP
+	html5up.net | @ajlkn
+	Free for personal and commercial use under the CCA 3.0 license (html5up.net/license)
+	Plantilla modificada por Katherine Jiménez Bolaños para su portafolio.
+-->
+<html lang="es">
+	<head>
+		<title>Proyecto 2: Modelo de constelación | Katherine Jiménez Bolaños</title>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+		<link rel="stylesheet" href="assets/css/main.css" />
+		<link rel="stylesheet" href="assets/css/personal.css" />
+		<noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
+	</head>
+	<body class="is-preload">
+
+		<!-- Wrapper -->
+			<div id="wrapper">
+
+				<!-- Header -->
+					<header id="header">
+						<a href="index.html" class="logo">Katherine Jiménez</a>
+					</header>
+
+				<!-- Nav -->
+					<nav id="nav">
+						<ul class="links">
+							<li><a href="index.html">Inicio</a></li>
+							<li><a href="proyecto1.html">Proyecto 1</a></li>
+							<li class="active"><a href="proyecto2.html">Proyecto 2</a></li>
+							<li><a href="proyecto3.html">Proyecto 3</a></li>
+						</ul>
+						<ul class="icons">
+							<li><a href="https://github.com/Katherinejimenezb" class="icon brands fa-github"><span class="label">GitHub</span></a></li>
+						</ul>
+					</nav>
+
+				<!-- Main -->
+					<div id="main">
+
+						<section class="post">
+							<header class="major">
+								<span class="date">Proyecto 2 · Caso 2</span>
+								<h1>Modelo de constelación<br />ContosoRetailDW</h1>
+								<p>SQL Server y Power BI para analizar juntos dos procesos del negocio:<br />las ventas y el inventario de cada tienda.</p>
+							</header>
+							
+
+
+							<!-- 1. Problema -->
+							<h2>1. Definición del problema y preguntas</h2>
+							<p>En este caso el propósito fue analizar, transformar y visualizar la información de la base de datos ContosoRetailDW, una cadena minorista de productos electrónicos, utilizando un modelo de constelación de hechos en Power BI. El objetivo principal era diseñar un modelo con dos tablas de hechos que compartieran dimensiones, para poder analizar juntos dos procesos del negocio: vender y almacenar.</p>
+							<ol>
+								<li>¿Cómo evolucionan las ventas y el margen, y qué categorías los impulsan?</li>
+								<li>¿Hay tiendas o productos con inventario desbalanceado frente a lo que venden?</li>
+							</ol>
+
+							<hr />
+
+							<!-- 2. Obtención -->
+							<h2>2. Obtención y exploración de datos (SQL)</h2>
+							<p>Los datos se obtuvieron de la base ContosoRetailDW en SQL Server, con ventas desde el 2007 al 2009. Antes de construir el modelo inicié con una indagación de la base en SQL Server Management, para conocer el tamaño de las tablas, comparar las llaves de cada tabla de hechos y validar los totales que luego aparecerían en Power BI.</p>
+							<h3>Consultas de exploración</h3>
+							<pre><code>-- 1. Cantidad de registros de cada tabla candidata
+SELECT &#x27;FactSales&#x27; AS Tabla, COUNT(*) AS Registros FROM FactSales
+UNION ALL SELECT &#x27;FactOnlineSales&#x27;, COUNT(*) FROM FactOnlineSales
+UNION ALL SELECT &#x27;FactInventory&#x27;, COUNT(*) FROM FactInventory;</code></pre>
+							<pre><code>-- 2. Llaves que tiene cada tabla de hechos (para decidir qué dimensiones comparten)
+SELECT TABLE_NAME, COLUMN_NAME
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_NAME IN (&#x27;FactSales&#x27;, &#x27;FactOnlineSales&#x27;, &#x27;FactInventory&#x27;)
+  AND COLUMN_NAME LIKE &#x27;%Key&#x27;
+ORDER BY COLUMN_NAME, TABLE_NAME;</code></pre>
+							<span class="image fit"><img src="images/caso2/sql_consultas1.png" alt="Resultados de las consultas 1 y 2 en SQL Server Management" /></span>
+							<p>La primera consulta mostró el tamaño de cada tabla de hechos: FactSales tiene 3 406 089 registros, FactOnlineSales 12 627 608 y FactInventory 8 013 099. Con la segunda pude comparar las llaves de cada tabla y ver que FactSales y FactInventory comparten las llaves de fecha, tienda y producto, por lo que se podían unir a las mismas dimensiones.</p>
+							<pre><code>-- 3. Validación: ventas y margen por clase de producto (deben coincidir con Power BI)
+SELECT p.ClassName                                   AS Categoria,
+       SUM(s.SalesAmount)                            AS Ventas,
+       SUM(s.SalesAmount - s.TotalCost)              AS Margen,
+       SUM(s.SalesAmount - s.TotalCost) * 1.0
+         / SUM(s.SalesAmount)                        AS PorcentajeMargen
+FROM FactSales AS s
+JOIN DimProduct AS p ON s.ProductKey = p.ProductKey
+GROUP BY p.ClassName
+ORDER BY Ventas DESC;</code></pre>
+							<pre><code>-- 4. Tiendas por tipo (justifica el filtro de tiendas físicas)
+SELECT StoreType, COUNT(*) AS Tiendas
+FROM DimStore
+GROUP BY StoreType;</code></pre>
+							<span class="image fit"><img src="images/caso2/sql_consultas2.png" alt="Resultados de las consultas 3 y 4 en SQL Server Management" /></span>
+							<p>La tercera consulta me sirvió para validar los datos antes de pasarlos a Power BI. Las ventas de las tres clases suman cerca de 12 410 millones y el margen promedio es de 56,8 %, los mismos valores que muestra el tablero. También se confirma que Deluxe tiene el mayor porcentaje de margen (66 %) y Economy el menor (49 %). La cuarta consulta mostró que de las 306 tiendas, 299 son físicas (Store); las demás son una de catálogo, tres en línea y tres de revendedores. Por eso en el análisis de inventario me enfoqué en las tiendas físicas.</p>
+							<p>En Power BI cargué diez tablas para explorar cómo se conectaban entre sí: tres de hechos (FactSales, FactOnlineSales y FactInventory) y siete dimensiones.</p>
+
+							<hr />
+
+							<!-- 3. Limpieza -->
+							<h2>3. Limpieza y transformación (ETL)</h2>
+							<p>Tras explorar las tablas decidí cuáles conservar y cuáles descartar:</p>
+							<div class="table-wrapper">
+								<table class="alt">
+									<thead>
+										<tr><th>Tabla</th><th>Decisión</th><th>Justificación</th></tr>
+									</thead>
+									<tbody>
+										<tr><td>FactSales</td><td>Seleccionada</td><td>Proceso central del negocio (ventas en tienda); se conecta con cinco dimensiones.</td></tr>
+										<tr><td>FactInventory</td><td>Seleccionada</td><td>Proceso distinto (almacenar) que comparte cuatro dimensiones con FactSales.</td></tr>
+										<tr><td>FactOnlineSales</td><td>Descartada</td><td>Es el mismo proceso que FactSales, por lo que aporta poco a la constelación.</td></tr>
+										<tr><td>DimCustomer</td><td>Descartada</td><td>Solo se relacionaba con FactOnlineSales.</td></tr>
+										<tr><td>DimSalesTerritory</td><td>Descartada</td><td>Ningún hecho tiene su llave; unirla por GeographyKey arriesgaba una relación de muchos a muchos.</td></tr>
+									</tbody>
+								</table>
+							</div>
+							<p>Además, en la página de ventas contra inventario filtré los tipos de tienda Catalog, Online y Reseller, y quedaron 299 tiendas físicas. Tomé esta decisión porque esos canales no funcionan como tiendas físicas y sus volúmenes distorsionaban la escala del gráfico.</p>
+
+							<hr />
+
+							<!-- 4. Modelado -->
+							<h2>4. Modelado de datos: constelación de hechos</h2>
+							<p>Un modelo de constelación tiene varias tablas de hechos que comparten dimensiones. Cada tabla de hechos registra un proceso distinto, y las dimensiones compartidas permiten analizarlos juntos con los mismos criterios.</p>
+							<span class="image fit"><img src="images/caso2/modelo.png" alt="Modelo de constelación en Power BI" /></span>
+							<p>El modelo final quedó conservando siete tablas: dos de hechos (FactSales y FactInventory), cuatro dimensiones compartidas (DimDate, DimProduct, DimStore y DimCurrency) y una dimensión propia de las ventas (DimPromotion), unidas por nueve relaciones de uno a varios. Las tablas de hechos no se relacionan directamente entre sí, sino a través de las dimensiones que comparten.</p>
+							<h3>Medidas DAX principales</h3>
+							<pre><code>Ventas = SUM(FactSales[SalesAmount])
+Margen = [Ventas] - SUM(FactSales[TotalCost])
+% Margen = DIVIDE([Margen], [Ventas])
+Unidades Vendidas = SUM(FactSales[SalesQuantity])
+Inventario Final =
+    CALCULATE(
+        SUM(FactInventory[OnHandQuantity]),
+        LASTNONBLANK(DimDate[Datekey], CALCULATE(COUNTROWS(FactInventory)))
+    )
+Cobertura de Inventario = DIVIDE([Inventario Final], [Unidades Vendidas])</code></pre>
+							<p>Como el inventario no se puede sumar mes a mes, la medida Inventario Final toma el último dato disponible del período. Con ese valor calculé la cobertura de inventario, que divide el inventario entre las unidades vendidas y permite comparar tiendas y categorías entre sí.</p>
+
+							<hr />
+
+							<!-- 5. Visualización -->
+							<h2>5. Visualización de datos</h2>
+							<p>El dashboard cuenta la historia en dos páginas: primero dónde se genera el dinero y luego si el inventario está donde debería estar. Los filtros de año y categoría están sincronizados entre las páginas.</p>
+
+							<h3>Pregunta 1: ventas y margen</h3>
+							<span class="image fit"><img src="images/caso2/pagina1.png" alt="Página de ventas y margen" /></span>
+							<p>Entre los resultados generales, sin utilizar filtros, FactSales suma 12,41 mil millones de dólares en ventas y 7,05 mil millones en margen (56,78 %). Las ventas aumentan hacia noviembre y diciembre y bajan a inicios de año. Regular concentra la mayor parte de las ventas, pero Deluxe es la que deja el mayor margen (cerca del 66 %), seguida de Regular (55 %) y Economy (49 %).</p>
+
+							<h3>Pregunta 2: ventas contra inventario</h3>
+							<span class="image fit"><img src="images/caso2/pagina2.png" alt="Página de ventas contra inventario" /></span>
+							<p>Esta página es la que demuestra la constelación, porque analiza dos procesos distintos con las mismas dimensiones. La mayoría de las tiendas vende entre 80 mil y 100 mil unidades, pero su inventario varía bastante. Un hallazgo llamativo es que Economy tiene unas 1,7 veces más inventario por unidad vendida que Deluxe, a pesar de ser la categoría con menor margen.</p>
+
+							<hr />
+
+							<!-- 6. Conclusiones -->
+							<h2>6. Conclusiones y recomendaciones</h2>
+							<p>El inventario se está acumulando donde menos rinde: Economy vende menos, deja menos margen y es la que tiene más inventario por unidad vendida. Por eso recomendaría revisar el reabastecimiento de Economy, cuidar el inventario de Deluxe para no perder ventas, revisar las diez tiendas con mayor cobertura (empezando por Racine No.2, Venezia y Kyoto) y anticipar el abastecimiento para el segundo semestre.</p>
+
+							<hr />
+
+							<!-- 7. Documentación -->
+							<h2>7. Documentación</h2>
+							<p>En el repositorio de GitHub se encuentran los archivos del caso: el archivo de Power BI, el informe escrito y las consultas SQL.</p>
+							<ul class="actions">
+								<li><a href="https://github.com/Katherinejimenezb/portafolio/tree/main/proyecto2" class="button primary icon brands fa-github">Ver en GitHub</a></li>
+								<li><a href="documentos/Caso2_Informe.pdf" class="button icon solid fa-file-pdf">Informe en PDF</a></li>
+							</ul>
+
+
+							<hr />
+							<ul class="actions special">
+								<li><a href="index.html#proyectos" class="button">Volver a los proyectos</a></li>
+							</ul>
+						</section>
+
+					</div>
+
+				<!-- Copyright -->
+					<div id="copyright">
+						<ul><li>&copy; 2026 Katherine Jiménez Bolaños</li><li>Design: <a href="https://html5up.net">HTML5 UP</a></li></ul>
+					</div>
+
+			</div>
+
+		<!-- Scripts -->
+			<script src="assets/js/jquery.min.js"></script>
+			<script src="assets/js/jquery.scrollex.min.js"></script>
+			<script src="assets/js/jquery.scrolly.min.js"></script>
+			<script src="assets/js/browser.min.js"></script>
+			<script src="assets/js/breakpoints.min.js"></script>
+			<script src="assets/js/util.js"></script>
+			<script src="assets/js/main.js"></script>
+
+	</body>
+</html>

@@ -1,0 +1,317 @@
+<!DOCTYPE HTML>
+<!--
+	Massively by HTML5 UP
+	html5up.net | @ajlkn
+	Free for personal and commercial use under the CCA 3.0 license (html5up.net/license)
+	Plantilla modificada por Katherine Jiménez Bolaños para su portafolio.
+-->
+<html lang="es">
+	<head>
+		<title>Proyecto 3: Visualizaciones avanzadas | Katherine Jiménez Bolaños</title>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+		<link rel="stylesheet" href="assets/css/main.css" />
+		<link rel="stylesheet" href="assets/css/personal.css" />
+		<noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
+	</head>
+	<body class="is-preload">
+
+		<!-- Wrapper -->
+			<div id="wrapper">
+
+				<!-- Header -->
+					<header id="header">
+						<a href="index.html" class="logo">Katherine Jiménez</a>
+					</header>
+
+				<!-- Nav -->
+					<nav id="nav">
+						<ul class="links">
+							<li><a href="index.html">Inicio</a></li>
+							<li><a href="proyecto1.html">Proyecto 1</a></li>
+							<li><a href="proyecto2.html">Proyecto 2</a></li>
+							<li class="active"><a href="proyecto3.html">Proyecto 3</a></li>
+						</ul>
+						<ul class="icons">
+							<li><a href="https://github.com/Katherinejimenezb" class="icon brands fa-github"><span class="label">GitHub</span></a></li>
+						</ul>
+					</nav>
+
+				<!-- Main -->
+					<div id="main">
+
+						<section class="post">
+							<header class="major">
+								<span class="date">Proyecto 3 · Caso 3</span>
+								<h1>Visualizaciones avanzadas<br />SuperStore</h1>
+								<p>Power BI y Python para encontrar qué impulsa el beneficio, dónde están los clientes<br />menos satisfechos y qué se espera de las ventas.</p>
+							</header>
+							
+
+
+							<!-- 1. Problema -->
+							<h2>1. Definición del problema y preguntas</h2>
+							<p>El propósito principal de este caso fue aplicar visualizaciones avanzadas a la base de datos SuperStore. Para esto combiné las visualizaciones nativas de Power BI, que utilicé para explorar los datos e identificar patrones, con visualizaciones desarrolladas en Python, que me permitieron comparar esos resultados y conseguir un análisis más detallado de la información.</p>
+							<p>Algo que me llamó la atención desde el inicio es que SuperStore vendió 1,34 millones de dólares entre 2019 y 2020, pero de cada 100 dólares solo 13 quedaron como ganancia. En este caso las preguntas de investigación ya venían definidas:</p>
+							<ol>
+								<li>¿Qué variables presentan mayor correlación con el beneficio total?</li>
+								<li>¿Existen diferencias significativas en la satisfacción del cliente según la región o la categoría?</li>
+								<li>¿Cómo se comportan las ventas a lo largo del tiempo y qué tendencia se observa para los próximos meses?</li>
+							</ol>
+
+							<hr />
+
+							<!-- 2. Obtención -->
+							<h2>2. Obtención de datos</h2>
+							<p>La base corresponde a una cadena minorista de Estados Unidos que vende muebles, artículos de oficina y tecnología. Los datos venían en un archivo de Excel con dos hojas: <b>Orders</b>, que tiene el detalle de cada venta, y <b>Returns</b>, con la lista de los pedidos devueltos.</p>
+							<div class="table-wrapper">
+								<table>
+									<tbody>
+										<tr><td>Período</td><td>Enero 2019 a diciembre 2020 (24 meses)</td></tr>
+										<tr><td>Líneas de venta</td><td>5 899</td></tr>
+										<tr><td>Pedidos</td><td>3 002</td></tr>
+										<tr><td>Clientes</td><td>773</td></tr>
+										<tr><td>Productos</td><td>1 755, en 3 categorías y 17 subcategorías</td></tr>
+										<tr><td>Ubicación</td><td>452 ciudades de 49 estados, en 4 regiones</td></tr>
+									</tbody>
+								</table>
+							</div>
+							<p>Un punto importante es que la base no incluye una medida directa de la satisfacción del cliente, es por ello que utilicé la tasa de devolución como indicador.</p>
+
+							<hr />
+
+							<!-- 3. Limpieza -->
+							<h2>3. Limpieza y transformación (ETL)</h2>
+							<p>Antes del análisis trabajé los datos en Power Query. En las dos hojas usé la primera fila como encabezado y revisé que cada columna tuviera su tipo correcto: las fechas como fecha, las ventas y el beneficio con decimales, las cantidades como número entero y el resto como texto. En esta revisión encontré cinco problemas que fue necesario corregir:</p>
+							<div class="table-wrapper">
+								<table class="alt">
+									<thead>
+										<tr><th>Problema encontrado</th><th>Decisión tomada</th></tr>
+									</thead>
+									<tbody>
+										<tr><td>La primera columna se llamaba "Row ID+O6G3A1:R6".</td><td>Se renombró a Row ID.</td></tr>
+										<tr><td>Country tenía un solo valor (United States).</td><td>Se eliminó porque no aportaba información.</td></tr>
+										<tr><td>42 pedidos de fines de diciembre de 2020 tenían fecha de envío en enero de 2019, antes del pedido.</td><td>Se sumaron 2 años a esas fechas con una columna personalizada.</td></tr>
+										<tr><td>Returns tenía 504 filas duplicadas, una por cada producto del pedido.</td><td>Se quitaron los duplicados y quedaron 296 pedidos únicos.</td></tr>
+										<tr><td>Los Order ID de Returns tenían el año desfasado dos años (2017 y 2018 en lugar de 2019 y 2020).</td><td>Se corrigió el año con una columna personalizada. Así coincidieron 182 pedidos devueltos.</td></tr>
+									</tbody>
+								</table>
+							</div>
+							<p>Estas son las columnas personalizadas que utilicé en Power Query para las correcciones:</p>
+							<pre><code>if [Ship Date] &lt; [Order Date] then Date.AddYears([Ship Date], 2) else [Ship Date]</code></pre>
+							<pre><code>Text.Start([Order ID], 3) &amp; Text.From(Number.From(Text.Middle([Order ID], 3, 4)) + 2) &amp; Text.Middle([Order ID], 7)</code></pre>
+
+							<hr />
+
+							<!-- 4. Modelado -->
+							<h2>4. Modelado de datos</h2>
+							<p>El modelo quedó con una sola tabla de hechos, Orders, relacionada con Returns por medio del Order ID. La relación es de uno a varios, ya que cada pedido devuelto aparece una sola vez en Returns, pero en Orders puede tener varios productos.</p>
+							<span class="image fit"><img src="images/caso3/modelo.png" alt="Modelo de datos del proyecto 3" /></span>
+							<p>Además, creé columnas calculadas para obtener variables que no venían en la base y medidas para resumir los resultados generales:</p>
+							<div class="row">
+								<div class="col-6 col-12-small">
+									<h3>Columnas calculadas</h3>
+									<ul class="alt">
+										<li><b>Dias Envio:</b> tiempo entre el pedido y el envío.</li>
+										<li><b>Devuelto:</b> 1 si el producto pertenece a un pedido devuelto.</li>
+										<li><b>Precio Unitario:</b> ventas entre cantidad.</li>
+										<li><b>Margen %:</b> beneficio entre ventas.</li>
+									</ul>
+								</div>
+								<div class="col-6 col-12-small">
+									<h3>Medidas principales</h3>
+									<ul class="alt">
+										<li><b>Ventas:</b> 1,34 millones USD</li>
+										<li><b>Beneficio:</b> 175,23 mil USD</li>
+										<li><b>Margen de beneficio:</b> 13,05 %</li>
+										<li><b>Tasa de devolución:</b> 6,06 % (182 de 3 002 pedidos)</li>
+									</ul>
+								</div>
+							</div>
+							<pre><code>Devuelto = IF(ISBLANK(RELATED(Returns[Returned])), 0, 1)
+Pedidos Devueltos = CALCULATE(DISTINCTCOUNT(Orders[Order ID]), Orders[Devuelto] = 1)
+Tasa Devolucion % = DIVIDE([Pedidos Devueltos], [Pedidos])</code></pre>
+
+							<hr />
+
+							<!-- 5. Visualización -->
+							<h2>5. Visualización de datos</h2>
+							<p>El dashboard tiene cuatro páginas y va de lo más general a lo más específico. En cada pregunta acompañé un visual nativo de Power BI, que muestra el patrón, con un visual de Python que lo comprueba o lo proyecta. Los filtros de región y categoría están sincronizados, así que al usarlos cambian todas las páginas.</p>
+
+							<h3>Panorama general</h3>
+							<span class="image fit"><img src="images/caso3/pagina1.png" alt="Página 1: panorama general" /></span>
+							<p>La primera página funciona como introducción: las tarjetas muestran los indicadores generales y los gráficos comparan las ventas y el beneficio por categoría y subcategoría. Aquí ya se observa que Furniture vende prácticamente lo mismo que las demás categorías, pero genera muy poco beneficio, y que Tables, Supplies y Bookcases tienen pérdidas.</p>
+
+							<h3>Pregunta 1: correlación con el beneficio</h3>
+							<span class="image fit"><img src="images/caso3/pagina2.png" alt="Página 2: correlación con el beneficio" /></span>
+							<p>Para la correlación usé un gráfico de dispersión de ventas contra beneficio y un mapa de calor en Python con seaborn, que es el gráfico específico para este tipo de análisis. Los resultados muestran que las ventas (0,51) y el precio unitario (0,45) son las variables con mayor correlación con el beneficio, mientras que los días de envío y las devoluciones casi no tienen relación.</p>
+
+							<h3>Pregunta 2: satisfacción del cliente</h3>
+							<span class="image fit"><img src="images/caso3/pagina3.png" alt="Página 3: satisfacción del cliente" /></span>
+							<p>Como la pregunta pedía diferencias significativas, no bastaba con ver los gráficos, así que apliqué la prueba chi-cuadrado en Python con scipy. Sí existe una diferencia significativa por región (p &lt; 0,001): West devuelve el 12,7 % de sus pedidos, unas cuatro veces más que las demás regiones. Por categoría no se encontraron diferencias (p = 0,93).</p>
+
+							<h3>Pregunta 3: ventas en el tiempo</h3>
+							<span class="image fit"><img src="images/caso3/pagina4.png" alt="Página 4: ventas en el tiempo" /></span>
+							<p>En la última página se observa que las ventas crecieron un 20 % de 2019 a 2020, con picos hacia el final de cada año. Con scikit-learn hice una proyección para los siguientes seis meses, que estima un crecimiento respecto al mismo período de 2020, aunque con un margen de error amplio porque solo se cuenta con dos años de datos.</p>
+
+							<hr />
+
+							<!-- 6. Conclusiones -->
+							<h2>6. Conclusiones y recomendaciones</h2>
+							<p>Con los resultados obtenidos se dio respuesta a las tres preguntas de la investigación. Se observó que el beneficio está más relacionado con el monto de las ventas y el precio de los productos, que la insatisfacción se concentra en la región West y no en un tipo de producto, y que las ventas tienen un patrón muy marcado a final de año. Tomando en cuenta estos resultados, recomendaría revisar los precios y costos de Tables, Supplies y Bookcases, investigar qué está pasando con las devoluciones en West y preparar el inventario para los meses de mayor venta.</p>
+							<p><b>Limitaciones:</b> la base no contaba con una medida directa de satisfacción ni con información de descuentos, y solo incluía dos años de datos.</p>
+
+							<hr />
+
+							<!-- 7. Documentación -->
+							<h2>7. Documentación y código</h2>
+							<p>En el repositorio de GitHub se encuentran los archivos del caso: el archivo de Power BI, el informe escrito y los scripts de Python que utilicé.</p>
+							<ul class="actions">
+								<li><a href="https://github.com/Katherinejimenezb/portafolio/tree/main/proyecto3" class="button primary icon brands fa-github">Ver en GitHub</a></li>
+								<li><a href="documentos/Caso3_Informe.pdf" class="button icon solid fa-file-pdf">Informe en PDF</a></li>
+							</ul>
+							<h3>Python: mapa de calor de correlación</h3>
+							<pre><code>import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import traceback
+
+try:
+    df = dataset.copy()
+    variables = [&#x27;Profit&#x27;, &#x27;Sales&#x27;, &#x27;Quantity&#x27;, &#x27;Precio Unitario&#x27;, &#x27;Dias Envio&#x27;, &#x27;Devuelto&#x27;]
+    nombres = {&#x27;Profit&#x27;: &#x27;Beneficio&#x27;, &#x27;Sales&#x27;: &#x27;Ventas&#x27;, &#x27;Quantity&#x27;: &#x27;Cantidad&#x27;,
+               &#x27;Precio Unitario&#x27;: &#x27;Precio unitario&#x27;, &#x27;Dias Envio&#x27;: &#x27;Dias de envio&#x27;,
+               &#x27;Devuelto&#x27;: &#x27;Devuelto&#x27;}
+    corr = df[variables].corr(method=&#x27;spearman&#x27;).rename(index=nombres, columns=nombres)
+
+    plt.figure(figsize=(8, 6))
+    sns.heatmap(corr, annot=True, fmt=&#x27;.2f&#x27;, cmap=&#x27;RdBu_r&#x27;, vmin=-1, vmax=1,
+                square=True, linewidths=0.5)
+    plt.tight_layout()
+except Exception:
+    plt.figure(figsize=(12, 5))
+    plt.axis(&#x27;off&#x27;)
+    plt.text(0, 1, traceback.format_exc()[-1500:], va=&#x27;top&#x27;, family=&#x27;monospace&#x27;, fontsize=8)
+
+plt.show()</code></pre>
+							<h3>Python: prueba chi-cuadrado</h3>
+							<pre><code>import pandas as pd
+import matplotlib.pyplot as plt
+from scipy.stats import chi2_contingency
+import traceback
+
+try:
+    df = dataset.copy()
+    pedidos = df.drop_duplicates(&#x27;Order ID&#x27;)
+
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+
+    for ax, col, base, nombre in [(axes[0], &#x27;Region&#x27;, pedidos, &#x27;region&#x27;),
+                                  (axes[1], &#x27;Category&#x27;, df, &#x27;categoria&#x27;)]:
+        tasa = base.groupby(col)[&#x27;Devuelto&#x27;].mean().sort_values() * 100
+        tabla = pd.crosstab(base[col], base[&#x27;Devuelto&#x27;])
+        chi2, p, gl, esperado = chi2_contingency(tabla)
+
+        colores = [&#x27;#c0392b&#x27; if v == tasa.max() and p &lt; 0.05 else &#x27;#95a5a6&#x27; for v in tasa]
+        ax.barh(tasa.index, tasa.values, color=colores)
+        for i, v in enumerate(tasa.values):
+            ax.text(v + 0.2, i, f&#x27;{v:.1f} %&#x27;, va=&#x27;center&#x27;, fontsize=10)
+
+        resultado = &#x27;Diferencia significativa&#x27; if p &lt; 0.05 else &#x27;Sin diferencia significativa&#x27;
+        texto_p = &#x27;p &lt; 0.001&#x27; if p &lt; 0.001 else f&#x27;p = {p:.3f}&#x27;
+        ax.set_title(f&#x27;Por {nombre}: chi2 = {chi2:.1f}, {texto_p}\n{resultado}&#x27;, fontsize=11)
+        ax.set_xlabel(&#x27;Tasa de devolucion (%)&#x27;)
+        ax.set_xlim(0, tasa.max() * 1.25)
+        ax.spines[[&#x27;top&#x27;, &#x27;right&#x27;]].set_visible(False)
+
+    plt.tight_layout()
+except Exception:
+    plt.figure(figsize=(12, 5))
+    plt.axis(&#x27;off&#x27;)
+    plt.text(0, 1, traceback.format_exc()[-1500:], va=&#x27;top&#x27;, family=&#x27;monospace&#x27;, fontsize=8)
+
+plt.show()</code></pre>
+							<h3>Python: proyección de ventas</h3>
+							<pre><code>import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.linear_model import LinearRegression
+import traceback
+
+try:
+    df = dataset.copy()
+    df[&#x27;Order Date&#x27;] = pd.to_datetime(df[&#x27;Order Date&#x27;])
+
+    # Ventas por mes
+    ventas = df.set_index(&#x27;Order Date&#x27;)[&#x27;Sales&#x27;].resample(&#x27;MS&#x27;).sum().reset_index()
+    ventas.columns = [&#x27;Mes&#x27;, &#x27;Ventas&#x27;]
+
+    # Variables del modelo: tendencia (t) y trimestre del ano (estacionalidad)
+    def variables(fechas, t):
+        X = pd.DataFrame({&#x27;t&#x27;: t})
+        for q in [2, 3, 4]:
+            X[f&#x27;T{q}&#x27;] = (fechas.dt.quarter == q).astype(int)
+        return X
+
+    ventas[&#x27;t&#x27;] = range(len(ventas))
+    X = variables(ventas[&#x27;Mes&#x27;], ventas[&#x27;t&#x27;])
+    modelo = LinearRegression().fit(X, np.log(ventas[&#x27;Ventas&#x27;]))
+
+    # Proyeccion de los proximos 6 meses
+    futuro = pd.DataFrame({&#x27;Mes&#x27;: pd.date_range(ventas[&#x27;Mes&#x27;].max() + pd.offsets.MonthBegin(1),
+                                                periods=6, freq=&#x27;MS&#x27;)})
+    futuro[&#x27;t&#x27;] = range(len(ventas), len(ventas) + 6)
+    Xf = variables(futuro[&#x27;Mes&#x27;], futuro[&#x27;t&#x27;])
+    futuro[&#x27;Ventas&#x27;] = np.exp(modelo.predict(Xf))
+
+    # Rango probable (95 %) a partir del error del modelo
+    error = np.std(np.log(ventas[&#x27;Ventas&#x27;]) - modelo.predict(X))
+    futuro[&#x27;Min&#x27;] = futuro[&#x27;Ventas&#x27;] * np.exp(-1.96 * error)
+    futuro[&#x27;Max&#x27;] = futuro[&#x27;Ventas&#x27;] * np.exp(1.96 * error)
+
+    plt.figure(figsize=(11, 5))
+    plt.plot(ventas[&#x27;Mes&#x27;], ventas[&#x27;Ventas&#x27;] / 1000, marker=&#x27;o&#x27;, color=&#x27;#1f5fa8&#x27;, label=&#x27;Ventas reales&#x27;)
+    plt.plot(futuro[&#x27;Mes&#x27;], futuro[&#x27;Ventas&#x27;] / 1000, marker=&#x27;o&#x27;, color=&#x27;#e67e22&#x27;, label=&#x27;Proyeccion&#x27;)
+    plt.fill_between(futuro[&#x27;Mes&#x27;], futuro[&#x27;Min&#x27;] / 1000, futuro[&#x27;Max&#x27;] / 1000,
+                     color=&#x27;#e67e22&#x27;, alpha=0.2, label=&#x27;Rango probable (95 %)&#x27;)
+    plt.plot([ventas[&#x27;Mes&#x27;].iloc[-1], futuro[&#x27;Mes&#x27;].iloc[0]],
+             [ventas[&#x27;Ventas&#x27;].iloc[-1] / 1000, futuro[&#x27;Ventas&#x27;].iloc[0] / 1000],
+             color=&#x27;#e67e22&#x27;, linestyle=&#x27;:&#x27;)
+    plt.ylabel(&#x27;Ventas mensuales (miles de USD)&#x27;)
+    plt.legend(loc=&#x27;upper left&#x27;, frameon=False)
+    plt.gca().spines[[&#x27;top&#x27;, &#x27;right&#x27;]].set_visible(False)
+    plt.tight_layout()
+except Exception:
+    plt.figure(figsize=(12, 5))
+    plt.axis(&#x27;off&#x27;)
+    plt.text(0, 1, traceback.format_exc()[-1500:], va=&#x27;top&#x27;, family=&#x27;monospace&#x27;, fontsize=8)
+
+plt.show()</code></pre>
+
+
+							<hr />
+							<ul class="actions special">
+								<li><a href="index.html#proyectos" class="button">Volver a los proyectos</a></li>
+							</ul>
+						</section>
+
+					</div>
+
+				<!-- Copyright -->
+					<div id="copyright">
+						<ul><li>&copy; 2026 Katherine Jiménez Bolaños</li><li>Design: <a href="https://html5up.net">HTML5 UP</a></li></ul>
+					</div>
+
+			</div>
+
+		<!-- Scripts -->
+			<script src="assets/js/jquery.min.js"></script>
+			<script src="assets/js/jquery.scrollex.min.js"></script>
+			<script src="assets/js/jquery.scrolly.min.js"></script>
+			<script src="assets/js/browser.min.js"></script>
+			<script src="assets/js/breakpoints.min.js"></script>
+			<script src="assets/js/util.js"></script>
+			<script src="assets/js/main.js"></script>
+
+	</body>
+</html>

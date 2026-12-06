@@ -1,0 +1,165 @@
+<!DOCTYPE HTML>
+<!--
+	Massively by HTML5 UP
+	html5up.net | @ajlkn
+	Free for personal and commercial use under the CCA 3.0 license (html5up.net/license)
+	Plantilla modificada por Katherine Jiménez Bolaños para su portafolio.
+-->
+<html lang="es">
+	<head>
+		<title>Proyecto 1: Ventas y ganancias por categoría | Katherine Jiménez Bolaños</title>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+		<link rel="stylesheet" href="assets/css/main.css" />
+		<link rel="stylesheet" href="assets/css/personal.css" />
+		<noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
+	</head>
+	<body class="is-preload">
+
+		<!-- Wrapper -->
+			<div id="wrapper">
+
+				<!-- Header -->
+					<header id="header">
+						<a href="index.html" class="logo">Katherine Jiménez</a>
+					</header>
+
+				<!-- Nav -->
+					<nav id="nav">
+						<ul class="links">
+							<li><a href="index.html">Inicio</a></li>
+							<li class="active"><a href="proyecto1.html">Proyecto 1</a></li>
+							<li><a href="proyecto2.html">Proyecto 2</a></li>
+							<li><a href="proyecto3.html">Proyecto 3</a></li>
+						</ul>
+						<ul class="icons">
+							<li><a href="https://github.com/Katherinejimenezb" class="icon brands fa-github"><span class="label">GitHub</span></a></li>
+						</ul>
+					</nav>
+
+				<!-- Main -->
+					<div id="main">
+
+						<section class="post">
+							<header class="major">
+								<span class="date">Proyecto 1 · Caso 1</span>
+								<h1>Ventas y ganancias<br />por categoría</h1>
+								<p>Limpieza de datos y storytelling en Power BI para identificar qué categorías<br />y subcategorías venden más y cuáles dejan más ganancia.</p>
+							</header>
+							
+
+
+							<!-- 1. Problema -->
+							<h2>1. Definición del problema y preguntas</h2>
+							<p>El propósito de este caso fue analizar, transformar y visualizar una base de datos de ventas de productos en el mercado estadounidense, para identificar patrones y diferencias entre los productos y sus márgenes de ganancia. Mi estudio se centró en una pregunta:</p>
+							<ol>
+								<li>¿Qué categorías y subcategorías generan más ventas y cuáles generan más ganancias?</li>
+							</ol>
+							<p>Esta es una versión corregida del caso. En la primera versión los gráficos combinaban tablas que no estaban relacionadas y por eso todas las barras se veían iguales; aquí rehice la limpieza y el modelo para mostrar las diferencias reales.</p>
+
+							<hr />
+
+							<!-- 2. Obtención -->
+							<h2>2. Obtención de datos</h2>
+							<p>La base fue proporcionada por la profesora en una carpeta con cuatro archivos. Al revisarlos encontré que el archivo CSV repetía los mismos registros de Dataset1, pero con fechas en formatos distintos, y que el archivo de texto no tenía datos, por lo que trabajé únicamente con los dos archivos de Excel.</p>
+							<div class="table-wrapper">
+								<table>
+									<tbody>
+										<tr><td>Dataset1.xlsx</td><td>8 001 registros, pedidos de 2022 a 2024</td></tr>
+										<tr><td>Dataset2.xlsx</td><td>2 083 registros, pedidos de 2021</td></tr>
+										<tr><td>Dataset1.csv</td><td>Copia de Dataset1, no se utilizó</td></tr>
+										<tr><td>Archivo de texto</td><td>Sin datos, no se utilizó</td></tr>
+										<tr><td><b>Base final</b></td><td><b>9 987 registros, 5 007 pedidos y 793 clientes</b></td></tr>
+									</tbody>
+								</table>
+							</div>
+
+							<hr />
+
+							<!-- 3. Limpieza -->
+							<h2>3. Limpieza y transformación (ETL)</h2>
+							<p>En Power Query uní los dos archivos de Excel en una sola tabla con la opción de anexar consultas. Durante el perfilamiento encontré los siguientes problemas:</p>
+							<div class="table-wrapper">
+								<table class="alt">
+									<thead>
+										<tr><th>Problema encontrado</th><th>Decisión tomada</th></tr>
+									</thead>
+									<tbody>
+										<tr><td>Dataset2 tenía 89 filas duplicadas exactas.</td><td>Las eliminé para no contar dos veces la misma venta.</td></tr>
+										<tr><td>8 filas tenían un guion "-" en ventas, cantidad, descuento y ganancia, lo que generaba errores al convertirlas a número.</td><td>Las eliminé, porque no tenían valores que analizar.</td></tr>
+										<tr><td>Las columnas numéricas venían como texto.</td><td>Las cambié a número decimal, número entero y porcentaje.</td></tr>
+										<tr><td>Country tenía un solo valor y Row ID no aportaba a la pregunta.</td><td>Las eliminé del análisis.</td></tr>
+										<tr><td>Varias filas compartían el mismo Order ID.</td><td>Las conservé, porque son pedidos con varios productos y no duplicados.</td></tr>
+									</tbody>
+								</table>
+							</div>
+
+							<hr />
+
+							<!-- 4. Modelado -->
+							<h2>4. Modelado de datos</h2>
+							<p>Todo el dashboard lo construí sobre una sola tabla limpia llamada Ventas, y desactivé la carga de las tablas originales. Para el margen creé una medida DAX y para analizar los descuentos una columna calculada que los agrupa en rangos:</p>
+							<pre><code>Margen % = DIVIDE(SUM(Ventas[Profit]), SUM(Ventas[Sales]))
+
+Rango Descuento = SWITCH(TRUE(),
+    Ventas[Discount] = 0, &quot;1. Sin descuento&quot;,
+    Ventas[Discount] &lt;= 0.2, &quot;2. Hasta 20 %&quot;,
+    Ventas[Discount] &lt;= 0.4, &quot;3. 21 % a 40 %&quot;,
+    &quot;4. Más de 40 %&quot;)</code></pre>
+
+							<hr />
+
+							<!-- 5. Visualización -->
+							<h2>5. Visualización de datos</h2>
+							<p>El storytelling lo diseñé en dos páginas, de lo general a lo específico: primero qué vende y qué gana cada categoría, y después por qué Furniture gana tan poco.</p>
+							<h3>Ventas y ganancias</h3>
+							<span class="image fit"><img src="images/caso1/pagina1.png" alt="Página 1: ventas y ganancias" /></span>
+							<p>La base suma 2,30 millones de dólares en ventas y 286,30 mil en ganancias, con un margen de 12,47 %. Las tres categorías venden montos muy similares, pero Furniture deja muy poca ganancia, con un margen cercano al 2,5 %. Las subcategorías con pérdidas son Tables, Bookcases y Supplies, mientras que Copiers, Phones y Accessories son las más rentables.</p>
+							<h3>Descuentos y margen</h3>
+							<span class="image fit"><img src="images/caso1/pagina2.png" alt="Página 2: descuentos y margen" /></span>
+							<p>Las ventas sin descuento dejan un margen de 29,5 %, pero cuando el descuento supera el 20 % se pierde dinero. Furniture vende solo el 35 % sin descuento y el 26 % de sus registros tiene descuentos altos, por eso su margen es tan bajo. Además, Central es la región con más descuentos y con el menor margen.</p>
+
+							<hr />
+
+							<!-- 6. Conclusiones -->
+							<h2>6. Conclusiones y aprendizajes</h2>
+							<p>El volumen de ventas no necesariamente determina la rentabilidad: Furniture vende casi lo mismo que las otras categorías, pero los descuentos altos se comen su ganancia. Por eso recomendaría revisar la política de descuentos de Furniture, en especial de Tables y Bookcases, y priorizar las subcategorías más rentables de Technology.</p>
+							<p>Este caso también me dejó un aprendizaje importante: revisar el modelo antes de interpretar los gráficos. Cuando todas las barras se ven iguales, lo más probable es que haya un problema con las relaciones y no un resultado real.</p>
+
+							<hr />
+
+							<!-- 7. Documentación -->
+							<h2>7. Documentación</h2>
+							<p>En el repositorio de GitHub se encuentran el archivo de Power BI corregido y el informe escrito.</p>
+							<ul class="actions">
+								<li><a href="https://github.com/Katherinejimenezb/portafolio/tree/main/proyecto1" class="button primary icon brands fa-github">Ver en GitHub</a></li>
+								<li><a href="documentos/Caso1_Informe.pdf" class="button icon solid fa-file-pdf">Informe en PDF</a></li>
+							</ul>
+
+
+							<hr />
+							<ul class="actions special">
+								<li><a href="index.html#proyectos" class="button">Volver a los proyectos</a></li>
+							</ul>
+						</section>
+
+					</div>
+
+				<!-- Copyright -->
+					<div id="copyright">
+						<ul><li>&copy; 2026 Katherine Jiménez Bolaños</li><li>Design: <a href="https://html5up.net">HTML5 UP</a></li></ul>
+					</div>
+
+			</div>
+
+		<!-- Scripts -->
+			<script src="assets/js/jquery.min.js"></script>
+			<script src="assets/js/jquery.scrollex.min.js"></script>
+			<script src="assets/js/jquery.scrolly.min.js"></script>
+			<script src="assets/js/browser.min.js"></script>
+			<script src="assets/js/breakpoints.min.js"></script>
+			<script src="assets/js/util.js"></script>
+			<script src="assets/js/main.js"></script>
+
+	</body>
+</html>
