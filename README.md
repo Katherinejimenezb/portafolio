@@ -23,10 +23,12 @@ portafolio/
 ├── images/                     ← imágenes del sitio
 ├── documentos/                 ← informes en PDF
 ├── proyecto1/                  ← archivo .pbix y datos del caso 1
-├── proyecto2/                  ← archivo .pbix y consultas SQL del caso 2
+├── proyecto2/                  ← consultas SQL del caso 2 (el .pbix está en Google Drive)
 └── proyecto3/                  ← archivo .pbix, datos y scripts de Python del caso 3
 ```
 
 ## Créditos
 
 Diseño del sitio: plantilla [Massively](https://html5up.net/massively) de HTML5 UP, bajo licencia CC BY 3.0, modificada para este portafolio.
+
+> **Nota:** el archivo de Power BI del Proyecto 2 pesa más de 25 MB, el límite para subir archivos a GitHub desde la web, por eso se encuentra en Google Drive: [Caso 2 – Power BI](https://drive.google.com/file/d/1PzAyetS_8uAZRn8QW_0F1HpuCL6RjVsa/view?usp=sharing).
